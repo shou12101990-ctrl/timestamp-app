@@ -757,6 +757,9 @@ class _StampButton extends StatelessWidget {
                   icon: const Icon(Icons.undo, size: 20),
                   tooltip: '取消',
                   onPressed: onClear,
+                  padding: const EdgeInsets.only(left: 8),
+                  constraints: const BoxConstraints(),
+                  visualDensity: VisualDensity.compact,
                 ),
               ] else
                 const Text('タップで記録',
