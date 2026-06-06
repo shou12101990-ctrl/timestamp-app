@@ -748,19 +748,18 @@ class _StampButton extends StatelessWidget {
                         fontSize: 16, fontWeight: FontWeight.w600)),
               ),
               if (done) ...[
-                Text(_fmtTime(time!),
-                    style: const TextStyle(
-                        fontSize: 18,
+                const Text('記録済み',
+                    style: TextStyle(
+                        fontSize: 14,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF2E7D32),
-                        fontFeatures: [FontFeature.tabularFigures()])),
+                        color: Color(0xFF2E7D32))),
                 IconButton(
                   icon: const Icon(Icons.undo, size: 20),
                   tooltip: '取消',
                   onPressed: onClear,
                 ),
               ] else
-                const Text('タップで打刻',
+                const Text('タップで記録',
                     style: TextStyle(color: Colors.grey, fontSize: 13)),
             ],
           ),
@@ -1242,98 +1241,97 @@ class _GroupCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final g = store.groups[gi];
     return Card(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 8, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.folder_outlined, color: Color(0xFF1565C0)),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(g.name,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.bold, fontSize: 16)),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.edit, size: 20),
-                  onPressed: () async {
-                    final v =
-                        await _editDialog(context, 'フェーズ名を編集', g.name);
-                    if (v != null) store.renameGroup(gi, v);
-                  },
-                ),
-                IconButton(
-                  icon: const Icon(Icons.delete_outline,
-                      size: 20, color: Colors.red),
-                  tooltip: 'フェーズを削除',
-                  onPressed: () async {
-                    final ok = await _confirm(
-                        context, 'フェーズ「${g.name}」を削除しますか？');
-                    if (ok) store.removeGroup(gi);
-                  },
-                ),
-              ],
-            ),
-            const Divider(),
-            if (g.steps.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: Text('イベントがありません。下のボタンで追加してください。',
-                    style: TextStyle(color: Colors.grey, fontSize: 13)),
-              ),
-            for (int si = 0; si < g.steps.length; si++)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 24,
-                      height: 24,
-                      alignment: Alignment.center,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFE3F2FD),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Text('${si + 1}',
-                          style: const TextStyle(
-                              fontSize: 12, color: Color(0xFF1565C0))),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(child: Text(g.steps[si])),
-                    IconButton(
-                      icon: const Icon(Icons.edit, size: 18),
-                      onPressed: () async {
-                        final v = await _editDialog(
-                            context, 'イベント名を編集', g.steps[si]);
-                        if (v != null) store.renameStep(gi, si, v);
-                      },
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline,
-                          size: 18, color: Colors.red),
-                      tooltip: '削除',
-                      onPressed: () => store.removeStep(gi, si),
-                    ),
-                  ],
-                ),
-              ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('イベントを追加'),
+      margin: const EdgeInsets.symmetric(vertical: 5),
+      clipBehavior: Clip.antiAlias,
+      child: ExpansionTile(
+        // 再描画されても展開状態を保持する。
+        key: PageStorageKey('phase_${gi}_${g.name}'),
+        leading: const Icon(Icons.folder_outlined, color: Color(0xFF1565C0)),
+        title: Text(g.name,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        subtitle: Text('${g.steps.length} イベント',
+            style: const TextStyle(fontSize: 12, color: Colors.black54)),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 12, 12),
+        children: [
+          // ---- フェーズ操作 ----
+          Row(
+            children: [
+              TextButton.icon(
+                icon: const Icon(Icons.edit, size: 18),
+                label: const Text('フェーズ名'),
                 onPressed: () async {
-                  final v =
-                      await _editDialog(context, '新しいイベント名', '');
-                  if (v != null) store.addStep(gi, v);
+                  final v = await _editDialog(context, 'フェーズ名を編集', g.name);
+                  if (v != null) store.renameGroup(gi, v);
                 },
               ),
+              const Spacer(),
+              TextButton.icon(
+                icon: const Icon(Icons.delete_outline, size: 18),
+                label: const Text('フェーズを削除'),
+                style: TextButton.styleFrom(foregroundColor: Colors.red),
+                onPressed: () async {
+                  final ok = await _confirm(
+                      context, 'フェーズ「${g.name}」を削除しますか？');
+                  if (ok) store.removeGroup(gi);
+                },
+              ),
+            ],
+          ),
+          const Divider(height: 8),
+          if (g.steps.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: Text('イベントがありません。下のボタンで追加してください。',
+                  style: TextStyle(color: Colors.grey, fontSize: 13)),
             ),
-          ],
-        ),
+          for (int si = 0; si < g.steps.length; si++)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(
+                children: [
+                  Container(
+                    width: 24,
+                    height: 24,
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFE3F2FD),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text('${si + 1}',
+                        style: const TextStyle(
+                            fontSize: 12, color: Color(0xFF1565C0))),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(g.steps[si])),
+                  IconButton(
+                    icon: const Icon(Icons.edit, size: 18),
+                    onPressed: () async {
+                      final v = await _editDialog(
+                          context, 'イベント名を編集', g.steps[si]);
+                      if (v != null) store.renameStep(gi, si, v);
+                    },
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline,
+                        size: 18, color: Colors.red),
+                    tooltip: '削除',
+                    onPressed: () => store.removeStep(gi, si),
+                  ),
+                ],
+              ),
+            ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('イベントを追加'),
+              onPressed: () async {
+                final v = await _editDialog(context, '新しいイベント名', '');
+                if (v != null) store.addStep(gi, v);
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
